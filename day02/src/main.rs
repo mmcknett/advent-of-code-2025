@@ -36,6 +36,10 @@ impl Range {
         }
         return result;
     }
+
+    fn invalid_in_range_part2(&self) -> Vec<u64> {
+        (self.start..=self.end).filter(is_invalid_part2).collect::<Vec<u64>>()
+    }
 }
 
 fn is_invalid(candidate: u64) -> bool {
@@ -63,7 +67,7 @@ fn next_invalid(from_int: u64) -> u64 {
     } else {
         multiplier / 10
     };
-    println!("{from_int} -> multiplier = {multiplier}, prefix = {prefix}");
+    // println!("{from_int} -> multiplier = {multiplier}, prefix = {prefix}");
 
     // Increment 1 if l is even and postfix is > prefix
     if l % 2 == 0 {
@@ -79,6 +83,23 @@ fn next_invalid(from_int: u64) -> u64 {
     return prefix * doubler + prefix; // e.g. 5078 --> prefix is 50, becomes 51, half_l is 2, we get 51 * 1000 + 51 = 5151
 }
 
+fn is_invalid_part2(candidate: &u64) -> bool {
+    // Try all sub-lengths that divide the full length.
+    let digitstr: String = candidate.to_string();
+    let lens = (1..=digitstr.len()/2).filter(|l| digitstr.len() % l == 0);
+    for l in lens {
+        let num_repeats = digitstr.len() / l;
+        let invalid = digitstr[..l].repeat(num_repeats);
+        // println!("For {}, comparing {} and {}", candidate, invalid, digitstr);
+        if invalid == digitstr {
+            // println!("{} is invalid", candidate);
+            return true;
+        }
+    }
+    // println!("{} is VALID", candidate);
+    return false;
+}
+
 fn main() {
     // Read in the file provided as the first argument.
     let args = env::args().collect::<Vec<String>>();
@@ -92,12 +113,20 @@ fn main() {
         .collect();
 
     let mut to_sum = vec![];
-    for range in ranges {
+    for range in &ranges {
         let invalids = range.invalid_in_range();
         println!("{}-{} has {:?}", &range.start, &range.end, &invalids);
         to_sum.extend(range.invalid_in_range());
     }
-    println!("The sum is {}", to_sum.into_iter().sum::<u64>())
+    println!("The sum is {}", to_sum.into_iter().sum::<u64>());
+
+    to_sum = vec![];
+    for range in ranges {
+        let invalids = range.invalid_in_range_part2();
+        println!("{}-{} has {:?}", &range.start, &range.end, &invalids);
+        to_sum.extend(invalids);
+    }
+    println!("Part 2: The sum is {}", to_sum.into_iter().sum::<u64>());
 }
 
 #[cfg(test)]
@@ -111,5 +140,18 @@ mod tests {
         assert_eq!(next_invalid(1), 11);
         assert_eq!(next_invalid(5078), 5151);
         assert_eq!(next_invalid(99), 1010);
+    }
+
+    #[test]
+    fn is_invalid_part2_tests() {
+        assert!(is_invalid_part2(123123));
+        assert!(is_invalid_part2(99));
+        assert!(is_invalid_part2(1010));
+        assert!(is_invalid_part2(121212));
+        assert!(!is_invalid_part2(121213));
+        assert!(is_invalid_part2(111111));
+        assert!(!is_invalid_part2(110111));
+        assert!(is_invalid_part2(456456456));
+        assert!(!is_invalid_part2(456457456));
     }
 }
